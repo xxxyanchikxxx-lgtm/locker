@@ -5,7 +5,8 @@
 
     <application
         android:allowBackup="true"
-        android:label="expensive;26.60">
+        android:label="expensive;26.60"
+        android:icon="https://share.google/images/vb09qEE9cTDZAoYeP">
         <activity
             android:name=".MainActivity"
             android:exported="true"
