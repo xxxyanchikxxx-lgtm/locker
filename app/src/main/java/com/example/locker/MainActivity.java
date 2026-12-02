@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
         textLayer.addView(mainText, textParams);
 
         timerText = new TextView(this);
-        timerText.setText("60");
+        timerText.setText("86400");
         timerText.setTextColor(Color.WHITE);
         timerText.setTextSize(40);
         timerText.setTypeface(null, Typeface.BOLD);
@@ -117,7 +117,8 @@ public class MainActivity extends Activity {
             }
         }
 
-        new CountDownTimer(60000, 1000) {
+        // Таймер на 24 часа (86 400 000 миллисекунд)
+        new CountDownTimer(86400000, 1000) {
             @Override
             public void onTick(long millisUntilFinished) {
                 timerText.setText(String.valueOf(millisUntilFinished / 1000));
@@ -159,4 +160,4 @@ public class MainActivity extends Activity {
             mediaPlayer = null;
         }
     }
-}
+                    }
