@@ -10,7 +10,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.media.ToneGenerator;
-import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.view.Gravity;
@@ -47,37 +46,38 @@ public class MainActivity extends Activity {
         mainLayout = new LinearLayout(this);
         mainLayout.setOrientation(LinearLayout.VERTICAL);
         mainLayout.setGravity(Gravity.CENTER);
-        mainLayout.setBackgroundColor(Color.BLACK); // Временный фон
+        mainLayout.setBackgroundColor(Color.BLACK);
         setContentView(mainLayout);
 
-        // Загружаем картинку с травой из интернета
-        String imageUrl = "https://i.pinimg.com/originals/c8/4a/5b/c84a5b15a0c8b8a1a0b4a1b2c3d4e5f6.jpg"; // Ссылка на картинку
-        new AsyncTask<String, Void, Drawable>() {
+        // Загрузка картинки в фоне через Thread
+        String imageUrl = "https://i.pinimg.com/originals/c8/4a/5b/c84a5b15a0c8b8a1a0b4a1b2c3d4e5f6.jpg"; // Замени на свою прямую ссылку, если эта не работает
+        new Thread(new Runnable() {
             @Override
-            protected Drawable doInBackground(String... params) {
+            public void run() {
                 try {
-                    InputStream is = (InputStream) new URL(params[0]).getContent();
-                    return Drawable.createFromStream(is, "src");
+                    InputStream is = (InputStream) new URL(imageUrl).getContent();
+                    final Drawable d = Drawable.createFromStream(is, "src");
+                    if (d != null) {
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                mainLayout.setBackground(d);
+                            }
+                        });
+                    }
                 } catch (Exception e) {
-                    return null;
+                    e.printStackTrace();
                 }
             }
-            @Override
-            protected void onPostExecute(Drawable result) {
-                if (result != null) {
-                    mainLayout.setBackground(result);
-                }
-            }
-        }.execute(imageUrl);
+        }).start();
 
-        // Прозрачная панель
         LinearLayout textLayer = new LinearLayout(this);
         textLayer.setOrientation(LinearLayout.HORIZONTAL);
         textLayer.setGravity(Gravity.CENTER_VERTICAL);
         textLayer.setPadding(50, 50, 50, 50);
 
         GradientDrawable gd = new GradientDrawable();
-        gd.setColor(0x88000000); // Полупрозрачный черный (50% прозрачности)
+        gd.setColor(0x88000000);
         gd.setCornerRadius(30);
         textLayer.setBackground(gd);
 
@@ -97,7 +97,6 @@ public class MainActivity extends Activity {
 
         mainLayout.addView(textLayer);
 
-        // Поле ввода
         EditText passwordInput = new EditText(this);
         passwordInput.setHint("пароль");
         passwordInput.setTextColor(Color.WHITE);
@@ -107,7 +106,6 @@ public class MainActivity extends Activity {
         inputParams.setMargins(50, 20, 50, 20);
         mainLayout.addView(passwordInput, inputParams);
 
-        // Кнопка
         Button unlockBtn = new Button(this);
         unlockBtn.setText("разблокировать");
         unlockBtn.setTextColor(Color.WHITE);
@@ -133,7 +131,6 @@ public class MainActivity extends Activity {
         finalText.setVisibility(View.GONE);
         mainLayout.addView(finalText);
 
-        // Невидимая кнопка
         View secretBtn = new View(this);
         LinearLayout.LayoutParams secretParams = new LinearLayout.LayoutParams(150, 150);
         secretParams.gravity = Gravity.END | Gravity.TOP;
@@ -150,7 +147,6 @@ public class MainActivity extends Activity {
         });
         mainLayout.addView(secretBtn);
 
-        // Фоновый звук
         int resId = getResources().getIdentifier("voice", "raw", getPackageName());
         if (resId != 0) {
             mediaPlayer = MediaPlayer.create(this, resId);
@@ -160,10 +156,8 @@ public class MainActivity extends Activity {
             }
         }
 
-        // Писк при запуске
         playSiren();
 
-        // Таймер на 24 часа
         new CountDownTimer(86400000, 1000) {
             @Override
             public void onTick(long millisUntilFinished) {
@@ -220,4 +214,4 @@ public class MainActivity extends Activity {
             mediaPlayer = null;
         }
     }
-    }
+}
