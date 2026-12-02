@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
                 if (passwordInput.getText().toString().equals("sosni133")) {
                     unlockApp();
                 } else {
-                    ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_ALERT, 100);
+                    ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_MUSIC, 100);
                     tg.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 200);
                 }
             }
@@ -133,7 +133,7 @@ public class MainActivity extends Activity {
         if (isLocked) return;
         isLocked = true;
 
-        ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_ALERT, 100);
+        ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_MUSIC, 100);
         tg.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 500);
 
         for (int i = 0; i < mainLayout.getChildCount(); i++) {
@@ -159,4 +159,4 @@ public class MainActivity extends Activity {
             mediaPlayer = null;
         }
     }
-        }
+}
