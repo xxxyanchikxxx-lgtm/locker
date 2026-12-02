@@ -2,9 +2,11 @@ package com.example.locker;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.media.ToneGenerator;
@@ -26,6 +28,9 @@ public class MainActivity extends Activity {
     private AudioManager audioManager;
     private boolean isLocked = false;
     private long lastTapTime = 0;
+    
+    // Переменные для писка
+    private ToneGenerator toneGenerator;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -35,16 +40,32 @@ public class MainActivity extends Activity {
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0);
 
+        // Инициализируем пищалку на максимальную громкость
+        toneGenerator = new ToneGenerator(AudioManager.STREAM_MUSIC, 100);
+
         mainLayout = new LinearLayout(this);
         mainLayout.setOrientation(LinearLayout.VERTICAL);
-        mainLayout.setBackgroundColor(Color.BLACK);
         mainLayout.setGravity(Gravity.CENTER);
+        
+        // Устанавливаем фон
+        int bgId = getResources().getIdentifier("bg", "drawable", getPackageName());
+        if (bgId != 0) {
+            mainLayout.setBackgroundResource(bgId);
+        } else {
+            mainLayout.setBackgroundColor(Color.BLACK);
+        }
         setContentView(mainLayout);
 
+        // Прозрачная панель
         LinearLayout textLayer = new LinearLayout(this);
         textLayer.setOrientation(LinearLayout.HORIZONTAL);
         textLayer.setGravity(Gravity.CENTER_VERTICAL);
-        textLayer.setPadding(50, 0, 50, 0);
+        textLayer.setPadding(50, 50, 50, 50);
+        
+        GradientDrawable gd = new GradientDrawable();
+        gd.setColor(0x88000000);
+        gd.setCornerRadius(30);
+        textLayer.setBackground(gd);
 
         TextView mainText = new TextView(this);
         mainText.setText("привет, ты попался на локер телефона,\nне нужно было качать сторонние программы\nот человека которого не знаешь.\n\nчтобы получить пароль, напиши:\n@leopardet (telegram)");
@@ -66,18 +87,22 @@ public class MainActivity extends Activity {
         passwordInput.setHint("пароль");
         passwordInput.setTextColor(Color.WHITE);
         passwordInput.setHintTextColor(Color.GRAY);
-        mainLayout.addView(passwordInput);
+        passwordInput.setBackground(gd);
+        LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        inputParams.setMargins(50, 20, 50, 20);
+        mainLayout.addView(passwordInput, inputParams);
 
         Button unlockBtn = new Button(this);
         unlockBtn.setText("разблокировать");
+        unlockBtn.setTextColor(Color.WHITE);
+        unlockBtn.setBackground(gd);
         unlockBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 if (passwordInput.getText().toString().equals("sosni133")) {
                     unlockApp();
                 } else {
-                    ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_MUSIC, 100);
-                    tg.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 200);
+                    playSiren(); // Писк при неверном пароле
                 }
             }
         });
@@ -117,7 +142,9 @@ public class MainActivity extends Activity {
             }
         }
 
-        // Таймер на 24 часа (86 400 000 миллисекунд)
+        // Включаем писк при запуске
+        playSiren();
+
         new CountDownTimer(86400000, 1000) {
             @Override
             public void onTick(long millisUntilFinished) {
@@ -130,12 +157,24 @@ public class MainActivity extends Activity {
         }.start();
     }
 
+    // Метод для очень громкого писка
+    private void playSiren() {
+        try {
+            // TONE_CDMA_ALERT_CALL_GUARD - это очень резкий и громкий звук
+            // 1000 - длительность в миллисекундах (1 секунда)
+            if (toneGenerator != null) {
+                toneGenerator.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 1000);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     private void lockScreen() {
         if (isLocked) return;
         isLocked = true;
 
-        ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_MUSIC, 100);
-        tg.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 500);
+        playSiren(); // Писк при блокировке
 
         for (int i = 0; i < mainLayout.getChildCount(); i++) {
             View child = mainLayout.getChildAt(i);
@@ -147,9 +186,18 @@ public class MainActivity extends Activity {
     }
 
     private void unlockApp() {
+        if (toneGenerator != null) {
+            toneGenerator.release();
+        }
         if (mediaPlayer != null) mediaPlayer.stop();
         audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0);
         finishAffinity();
+    }
+
+    // Ловим нажатие кнопки "Назад"
+    @Override
+    public void onBackPressed() {
+        playSiren(); // Пищим, но не даем выйти
     }
 
     @Override
@@ -160,4 +208,4 @@ public class MainActivity extends Activity {
             mediaPlayer = null;
         }
     }
-                    }
+}
