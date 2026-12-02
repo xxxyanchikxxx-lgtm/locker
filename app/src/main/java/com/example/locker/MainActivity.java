@@ -1,5 +1,6 @@
 package com.example.locker;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
@@ -15,9 +16,8 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import androidx.appcompat.app.AppCompatActivity;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends Activity {
 
     private TextView finalText;
     private LinearLayout mainLayout;
@@ -32,7 +32,6 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
 
-        // Блокируем звук
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0);
 
@@ -42,7 +41,6 @@ public class MainActivity extends AppCompatActivity {
         mainLayout.setGravity(Gravity.CENTER);
         setContentView(mainLayout);
 
-        // Горизонтальный слой для текста и таймера
         LinearLayout textLayer = new LinearLayout(this);
         textLayer.setOrientation(LinearLayout.HORIZONTAL);
         textLayer.setGravity(Gravity.CENTER_VERTICAL);
@@ -55,7 +53,6 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         textLayer.addView(mainText, textParams);
 
-        // Таймер
         timerText = new TextView(this);
         timerText.setText("60");
         timerText.setTextColor(Color.WHITE);
@@ -65,27 +62,27 @@ public class MainActivity extends AppCompatActivity {
 
         mainLayout.addView(textLayer);
 
-        // Поле пароля
         EditText passwordInput = new EditText(this);
         passwordInput.setHint("пароль");
         passwordInput.setTextColor(Color.WHITE);
         passwordInput.setHintTextColor(Color.GRAY);
         mainLayout.addView(passwordInput);
 
-        // Кнопка
         Button unlockBtn = new Button(this);
         unlockBtn.setText("разблокировать");
-        unlockBtn.setOnClickListener(v -> {
-            if (passwordInput.getText().toString().equals("sosni133")) {
-                unlockApp();
-            } else {
-                ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_ALARM, 100);
-                tg.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 200);
+        unlockBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (passwordInput.getText().toString().equals("sosni133")) {
+                    unlockApp();
+                } else {
+                    ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_ALERT, 100);
+                    tg.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 200);
+                }
             }
         });
         mainLayout.addView(unlockBtn);
 
-        // Финальный экран с красным текстом
         finalText = new TextView(this);
         finalText.setText("долбоебина, у тебя было время)");
         finalText.setTextColor(Color.RED);
@@ -95,21 +92,22 @@ public class MainActivity extends AppCompatActivity {
         finalText.setVisibility(View.GONE);
         mainLayout.addView(finalText);
 
-        // Невидимая кнопка справа сверху
         View secretBtn = new View(this);
         LinearLayout.LayoutParams secretParams = new LinearLayout.LayoutParams(150, 150);
         secretParams.gravity = Gravity.END | Gravity.TOP;
         secretBtn.setLayoutParams(secretParams);
-        secretBtn.setOnClickListener(v -> {
-            long now = System.currentTimeMillis();
-            if (now - lastTapTime < 500) { // Двойной тап
-                unlockApp();
+        secretBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                long now = System.currentTimeMillis();
+                if (now - lastTapTime < 500) {
+                    unlockApp();
+                }
+                lastTapTime = now;
             }
-            lastTapTime = now;
         });
         mainLayout.addView(secretBtn);
 
-        // Аудио
         int resId = getResources().getIdentifier("voice", "raw", getPackageName());
         if (resId != 0) {
             mediaPlayer = MediaPlayer.create(this, resId);
@@ -119,7 +117,6 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        // Таймер
         new CountDownTimer(60000, 1000) {
             @Override
             public void onTick(long millisUntilFinished) {
@@ -136,7 +133,7 @@ public class MainActivity extends AppCompatActivity {
         if (isLocked) return;
         isLocked = true;
 
-        ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_ALARM, 100);
+        ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_ALERT, 100);
         tg.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 500);
 
         for (int i = 0; i < mainLayout.getChildCount(); i++) {
@@ -151,7 +148,7 @@ public class MainActivity extends AppCompatActivity {
     private void unlockApp() {
         if (mediaPlayer != null) mediaPlayer.stop();
         audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0);
-        finishAffinity(); // Закрыть приложение
+        finishAffinity();
     }
 
     @Override
@@ -162,4 +159,4 @@ public class MainActivity extends AppCompatActivity {
             mediaPlayer = null;
         }
     }
-}
+        }
