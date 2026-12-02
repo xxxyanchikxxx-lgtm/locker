@@ -5,7 +5,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="Locker">
+        android:label="expensive;26.60">
         <activity
             android:name=".MainActivity"
             android:exported="true"
