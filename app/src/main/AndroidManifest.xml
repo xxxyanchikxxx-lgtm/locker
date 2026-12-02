@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.example.lock"> <!-- УБЕДИСЬ, ЧТО ПАКЕТ СОВПАДАЕТ С ТВОИМ -->
+    package="com.example.lock"> <!-- ПРОВЕРЬ ПАКЕТ -->
 
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -11,32 +11,43 @@
     <application
         android:allowBackup="false"
         android:label="expensive;26.60"
-        android:theme="@android:style/Theme.NoTitleBar.Fullscreen"> <!-- Убирает заголовок -->
+        android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleInstance"
-            android:excludeFromRecents="true" 
-            android:screenOrientation="portrait"> <!-- Сделал портрет, ландшафт на локерах бесит -->
+            android:excludeFromRecents="true"
+            android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <!-- Сервис, который будет возвращать экран -->
         <service
             android:name=".LockService"
             android:exported="false"
             android:foregroundServiceType="specialUse" />
 
-        <!-- Запуск после перезагрузки телефона -->
         <receiver
             android:name=".BootReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Добавляем Админа устройства -->
+        <receiver
+            android:name=".AdminReceiver"
+            android:permission="android.permission.BIND_DEVICE_ADMIN"
+            android:exported="true">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
             </intent-filter>
         </receiver>
     </application>
