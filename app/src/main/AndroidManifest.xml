@@ -1,20 +1,121 @@
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+package com.example.lock; // УБЕДИСЬ, что пакет совпадает с твоим!
 
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.INTERNET" />
+import android.annotation.SuppressLint;
+import android.content.Intent;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+import androidx.appcompat.app.AppCompatActivity;
 
-    <application
-        android:allowBackup="true"
-        android:label="expensive;26.60">
-        <activity
-            android:name=".MainActivity"
-            android:exported="true"
-            android:screenOrientation="landscape">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-    </application>
-</manifest>
+public class MainActivity extends AppCompatActivity {
+
+    private final String PASSWORD = "sosni133";
+    private Handler handler;
+    private Runnable watchdog;
+
+    @SuppressLint("SetTextI18n")
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        // 1. Делаем окно на весь экран, поверх всего, и держим экран включенным
+        getWindow().addFlags(
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
+                WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD |
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+        );
+
+        // 2. Скрываем статус-бар и навигацию, чтобы нельзя было выйти
+        View decorView = getWindow().getDecorView();
+        decorView.setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+        );
+
+        // 3. Создаем интерфейс программно (чтобы не зависеть от твоих layout-файлов)
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setGravity(android.view.Gravity.CENTER);
+        layout.setBackgroundColor(0xFF000000); // Черный фон
+        layout.setPadding(50, 50, 50, 50);
+
+        TextView title = new TextView(this);
+        title.setText("СИСТЕМА ЗАБЛОКИРОВАНА\nВВЕДИТЕ КОД");
+        title.setTextColor(0xFFFF0000); // Красный текст
+        title.setTextSize(28);
+        title.setGravity(android.view.Gravity.CENTER);
+        layout.addView(title);
+
+        EditText input = new EditText(this);
+        input.setHint("Пароль");
+        input.setTextColor(0xFFFFFFFF);
+        input.setHintTextColor(0xFF888888);
+        input.setGravity(android.view.Gravity.CENTER);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        layout.addView(input);
+
+        Button btn = new Button(this);
+        btn.setText("РАЗБЛОКИРОВАТЬ");
+        layout.addView(btn);
+
+        setContentView(layout);
+
+        // 4. Проверка пароля
+        btn.setOnClickListener(v -> {
+            String entered = input.getText().toString();
+            if (entered.equals(PASSWORD)) {
+                // Правильный пароль: показываем сообщение и нахуй закрываем приложение
+                Toast.makeText(MainActivity.this, "Доступ разрешен", Toast.LENGTH_SHORT).show();
+                finishAffinity(); // Убивает все активити
+                System.exit(0);   // Убивает процесс
+            } else {
+                // Неправильный: трясем экран или просто чистим поле
+                Toast.makeText(MainActivity.this, "НЕВЕРНЫЙ КОД", Toast.LENGTH_SHORT).show();
+                input.setText("");
+            }
+        });
+
+        // 5. Сторожевой таймер: каждые 300 мс проверяет, не ушло ли приложение на фон
+        handler = new Handler(Looper.getMainLooper());
+        watchdog = new Runnable() {
+            @Override
+            public void run() {
+                // Принудительно возвращаем наше окно наверх
+                Intent intent = new Intent(MainActivity.this, MainActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(intent);
+                handler.postDelayed(this, 300);
+            }
+        };
+        handler.post(watchdog);
+    }
+
+    // 6. Блокируем кнопку "Назад"
+    @Override
+    public void onBackPressed() {
+        // Ничего не делаем, выйти нельзя
+    }
+
+    // 7. Блокируем кнопку "Домой" (в некоторых прошивках срабатывает)
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_HOME || keyCode == KeyEvent.KEYCODE_APP_SWITCH) {
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+}
