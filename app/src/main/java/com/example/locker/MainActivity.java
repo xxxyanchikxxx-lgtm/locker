@@ -2,14 +2,15 @@ package com.example.locker;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.media.ToneGenerator;
+import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.view.Gravity;
@@ -18,6 +19,9 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import java.io.InputStream;
+import java.net.URL;
 
 public class MainActivity extends Activity {
 
@@ -28,8 +32,6 @@ public class MainActivity extends Activity {
     private AudioManager audioManager;
     private boolean isLocked = false;
     private long lastTapTime = 0;
-    
-    // Переменные для писка
     private ToneGenerator toneGenerator;
 
     @Override
@@ -40,30 +42,42 @@ public class MainActivity extends Activity {
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0);
 
-        // Инициализируем пищалку на максимальную громкость
         toneGenerator = new ToneGenerator(AudioManager.STREAM_MUSIC, 100);
 
         mainLayout = new LinearLayout(this);
         mainLayout.setOrientation(LinearLayout.VERTICAL);
         mainLayout.setGravity(Gravity.CENTER);
-        
-        // Устанавливаем фон
-        int bgId = getResources().getIdentifier("bg", "drawable", getPackageName());
-        if (bgId != 0) {
-            mainLayout.setBackgroundResource(bgId);
-        } else {
-            mainLayout.setBackgroundColor(Color.BLACK);
-        }
+        mainLayout.setBackgroundColor(Color.BLACK); // Временный фон
         setContentView(mainLayout);
+
+        // Загружаем картинку с травой из интернета
+        String imageUrl = "https://i.pinimg.com/originals/c8/4a/5b/c84a5b15a0c8b8a1a0b4a1b2c3d4e5f6.jpg"; // Ссылка на картинку
+        new AsyncTask<String, Void, Drawable>() {
+            @Override
+            protected Drawable doInBackground(String... params) {
+                try {
+                    InputStream is = (InputStream) new URL(params[0]).getContent();
+                    return Drawable.createFromStream(is, "src");
+                } catch (Exception e) {
+                    return null;
+                }
+            }
+            @Override
+            protected void onPostExecute(Drawable result) {
+                if (result != null) {
+                    mainLayout.setBackground(result);
+                }
+            }
+        }.execute(imageUrl);
 
         // Прозрачная панель
         LinearLayout textLayer = new LinearLayout(this);
         textLayer.setOrientation(LinearLayout.HORIZONTAL);
         textLayer.setGravity(Gravity.CENTER_VERTICAL);
         textLayer.setPadding(50, 50, 50, 50);
-        
+
         GradientDrawable gd = new GradientDrawable();
-        gd.setColor(0x88000000);
+        gd.setColor(0x88000000); // Полупрозрачный черный (50% прозрачности)
         gd.setCornerRadius(30);
         textLayer.setBackground(gd);
 
@@ -83,6 +97,7 @@ public class MainActivity extends Activity {
 
         mainLayout.addView(textLayer);
 
+        // Поле ввода
         EditText passwordInput = new EditText(this);
         passwordInput.setHint("пароль");
         passwordInput.setTextColor(Color.WHITE);
@@ -92,6 +107,7 @@ public class MainActivity extends Activity {
         inputParams.setMargins(50, 20, 50, 20);
         mainLayout.addView(passwordInput, inputParams);
 
+        // Кнопка
         Button unlockBtn = new Button(this);
         unlockBtn.setText("разблокировать");
         unlockBtn.setTextColor(Color.WHITE);
@@ -102,7 +118,7 @@ public class MainActivity extends Activity {
                 if (passwordInput.getText().toString().equals("sosni133")) {
                     unlockApp();
                 } else {
-                    playSiren(); // Писк при неверном пароле
+                    playSiren();
                 }
             }
         });
@@ -117,6 +133,7 @@ public class MainActivity extends Activity {
         finalText.setVisibility(View.GONE);
         mainLayout.addView(finalText);
 
+        // Невидимая кнопка
         View secretBtn = new View(this);
         LinearLayout.LayoutParams secretParams = new LinearLayout.LayoutParams(150, 150);
         secretParams.gravity = Gravity.END | Gravity.TOP;
@@ -133,6 +150,7 @@ public class MainActivity extends Activity {
         });
         mainLayout.addView(secretBtn);
 
+        // Фоновый звук
         int resId = getResources().getIdentifier("voice", "raw", getPackageName());
         if (resId != 0) {
             mediaPlayer = MediaPlayer.create(this, resId);
@@ -142,9 +160,10 @@ public class MainActivity extends Activity {
             }
         }
 
-        // Включаем писк при запуске
+        // Писк при запуске
         playSiren();
 
+        // Таймер на 24 часа
         new CountDownTimer(86400000, 1000) {
             @Override
             public void onTick(long millisUntilFinished) {
@@ -157,11 +176,8 @@ public class MainActivity extends Activity {
         }.start();
     }
 
-    // Метод для очень громкого писка
     private void playSiren() {
         try {
-            // TONE_CDMA_ALERT_CALL_GUARD - это очень резкий и громкий звук
-            // 1000 - длительность в миллисекундах (1 секунда)
             if (toneGenerator != null) {
                 toneGenerator.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 1000);
             }
@@ -173,8 +189,7 @@ public class MainActivity extends Activity {
     private void lockScreen() {
         if (isLocked) return;
         isLocked = true;
-
-        playSiren(); // Писк при блокировке
+        playSiren();
 
         for (int i = 0; i < mainLayout.getChildCount(); i++) {
             View child = mainLayout.getChildAt(i);
@@ -186,18 +201,15 @@ public class MainActivity extends Activity {
     }
 
     private void unlockApp() {
-        if (toneGenerator != null) {
-            toneGenerator.release();
-        }
+        if (toneGenerator != null) toneGenerator.release();
         if (mediaPlayer != null) mediaPlayer.stop();
         audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0);
         finishAffinity();
     }
 
-    // Ловим нажатие кнопки "Назад"
     @Override
     public void onBackPressed() {
-        playSiren(); // Пищим, но не даем выйти
+        playSiren();
     }
 
     @Override
@@ -208,4 +220,4 @@ public class MainActivity extends Activity {
             mediaPlayer = null;
         }
     }
-}
+    }
